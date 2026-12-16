@@ -13,13 +13,13 @@ import NewsPage from './pages/NewsPage'
 import NewsDetailPage from './pages/NewsDetailPage'
 import AwardsPage from './pages/AwardsPage'
 import AdminPage from './pages/AdminPage'
-import VantaNetBackground from './components/VantaNetBackground'
+import PosterArchivePage from './pages/PosterArchivePage'
 
 function HomePage({ theme }) {
   return (
-    <VantaNetBackground theme={theme} className="min-h-screen">
+    <div className={`min-h-screen relative overflow-hidden ${theme === 'light' ? 'bg-[#f1f5f9]' : 'bg-[#3b0e3d]'}`}>
       <HeroSection />
-    </VantaNetBackground>
+    </div>
   )
 }
 
@@ -98,6 +98,7 @@ function App() {
           <Route path="/news" element={<NewsPage theme={theme} />} />
           <Route path="/news/:slug" element={<NewsDetailPage theme={theme} />} />
           <Route path="/awards" element={<AwardsPage theme={theme} />} />
+          <Route path="/posters" element={<PosterArchivePage theme={theme} />} />
           <Route path="/admin" element={<AdminPage theme={theme} />} />
         </Routes>
         {location.pathname !== '/admin' && <Footer theme={theme} />}

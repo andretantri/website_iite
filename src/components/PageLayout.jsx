@@ -2,7 +2,6 @@ import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft, CalendarDays, Globe2, Sparkles } from 'lucide-react'
 import { useTranslation } from '../i18n'
-import VantaNetBackground from './VantaNetBackground'
 
 export default function PageLayout({ theme, accentColor, children }) {
   const t = useTranslation()
@@ -67,7 +66,7 @@ export default function PageLayout({ theme, accentColor, children }) {
   const accent = accentClasses[accentColor] || accentClasses.cyan
 
   return (
-    <VantaNetBackground theme={theme} className="min-h-screen">
+    <div className={`min-h-screen relative overflow-hidden ${theme === 'light' ? 'bg-[#f1f5f9]' : 'bg-[#3b0e3d]'}`}>
       {/* Background glow */}
       <div className={`pointer-events-none absolute inset-0 bg-gradient-radial ${accent.glow} opacity-60 z-[1]`} aria-hidden="true" />
 
@@ -75,6 +74,6 @@ export default function PageLayout({ theme, accentColor, children }) {
       <main className="relative z-10">
         {typeof children === 'function' ? children(accent) : children}
       </main>
-    </VantaNetBackground>
+    </div>
   )
 }

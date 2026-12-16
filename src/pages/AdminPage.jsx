@@ -261,6 +261,14 @@ const SIDEBAR_GROUPS = [
         icon: Trophy,
         badge: 'Podium',
         sections: ['awards']
+      },
+      {
+        id: 'posters',
+        title: 'Arsip Poster',
+        desc: 'Upload dan kelola poster dari tahun-tahun sebelumnya.',
+        icon: ImageIcon,
+        badge: 'Galeri',
+        sections: ['posters']
       }
     ]
   },
@@ -439,7 +447,21 @@ export default function AdminPage() {
   const { translations, updateTranslations, resetTranslations } = useLanguage()
 
   const [selectedLang, setSelectedLang] = useState('en')
-  const [activeItem, setActiveItem] = useState(SIDEBAR_GROUPS[0].items[0]) // default: overview
+  const [activeItem, setActiveItem] = useState(() => {
+    const hash = window.location.hash.replace('#', '')
+    if (hash) {
+      for (const group of SIDEBAR_GROUPS) {
+        const found = group.items.find(item => item.id === hash)
+        if (found) return found
+      }
+    }
+    return SIDEBAR_GROUPS[0].items[0] // default: overview
+  })
+  useEffect(() => {
+    if (activeItem?.id) {
+      window.location.hash = activeItem.id
+    }
+  }, [activeItem])
   const [editableTranslations, setEditableTranslations] = useState(null)
 
   const [toast, setToast] = useState(null)
@@ -2238,6 +2260,154 @@ export default function AdminPage() {
             </div>
           )}
 
+          {/* SECTION: POSTERS ARCHIVE MANAGEMENT */}
+          {activeItem.id === 'posters' && (
+            <div className="space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">Arsip Poster Tahunan</h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Tambahkan poster dari tahun-tahun sebelumnya. Klik Simpan Perubahan di atas setelah selesai.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const currentPosters = editableTranslations?.en?.posters || []
+                    const newPoster = {
+                      id: Date.now().toString(),
+                      year: new Date().getFullYear().toString(),
+                      title: 'Poster Baru',
+                      image: ''
+                    }
+                    setEditableTranslations(prev => ({
+                      ...prev,
+                      en: { ...prev.en, posters: [newPoster, ...currentPosters] },
+                      id: { ...prev.id, posters: [newPoster, ...(prev.id?.posters || currentPosters)] }
+                    }))
+                  }}
+                  className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white shadow-md shadow-indigo-200 hover:bg-indigo-700 transition"
+                >
+                  <Plus className="h-4 w-4" />
+                  Tambah Poster
+                </button>
+              </div>
+
+              {(editableTranslations?.en?.posters || []).length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-slate-500">
+                  <ImageIcon className="h-10 w-10 mx-auto mb-3 text-slate-300" />
+                  <p className="text-sm font-medium">Belum ada poster yang ditambahkan.</p>
+                </div>
+              ) : (
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {(editableTranslations?.en?.posters || []).map((poster, idx) => (
+                    <div key={poster.id || idx} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-3">
+                      <div className="aspect-[3/4] w-full overflow-hidden rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center">
+                        {poster.image ? (
+                          <img src={poster.image} alt={poster.title} className="h-full w-full object-cover" />
+                        ) : (
+                          <ImageIcon className="h-10 w-10 text-slate-300" />
+                        )}
+                      </div>
+
+                      <div className="space-y-2">
+                        <input
+                          type="text"
+                          value={poster.year || ''}
+                          onChange={(e) => {
+                            const val = e.target.value
+                            const updated = (editableTranslations?.en?.posters || []).map((p, i) => i === idx ? { ...p, year: val } : p)
+                            setEditableTranslations(prev => ({
+                              ...prev,
+                              en: { ...prev.en, posters: updated },
+                              id: { ...prev.id, posters: updated }
+                            }))
+                          }}
+                          placeholder="Tahun (mis. 2024)"
+                          className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none"
+                        />
+                        <input
+                          type="text"
+                          value={poster.title || ''}
+                          onChange={(e) => {
+                            const val = e.target.value
+                            const updated = (editableTranslations?.en?.posters || []).map((p, i) => i === idx ? { ...p, title: val } : p)
+                            setEditableTranslations(prev => ({
+                              ...prev,
+                              en: { ...prev.en, posters: updated },
+                              id: { ...prev.id, posters: updated }
+                            }))
+                          }}
+                          placeholder="Judul Poster"
+                          className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none"
+                        />
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 pt-1">
+                        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200 transition">
+                          <Upload className="h-3.5 w-3.5" />
+                          {uploadingImageKey === `poster-${idx}` ? 'Mengupload...' : 'Upload Foto'}
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={async (e) => {
+                              const file = e.target.files?.[0]
+                              if (!file) return
+                              setUploadingImageKey(`poster-${idx}`)
+                              try {
+                                const formData = new FormData()
+                                formData.append('image', file)
+                                const res = await fetch(import.meta.env.DEV ? '/api/upload-image' : '/api/upload-image.php', {
+                                  method: 'POST',
+                                  body: formData
+                                })
+                                const result = await res.json()
+                                if (result.url) {
+                                  const updated = (editableTranslations?.en?.posters || []).map((p, i) => i === idx ? { ...p, image: result.url } : p)
+                                  const nextData = {
+                                    ...editableTranslations,
+                                    en: { ...editableTranslations.en, posters: updated },
+                                    id: { ...editableTranslations.id, posters: updated }
+                                  }
+                                  setEditableTranslations(nextData)
+                                  await fetch(import.meta.env.DEV ? '/api/save-translations' : '/api/save-translations.php', {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify(nextData)
+                                  })
+                                }
+                              } catch (err) {
+                                console.error('Upload poster gagal:', err)
+                              } finally {
+                                setUploadingImageKey(null)
+                              }
+                            }}
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const updated = (editableTranslations?.en?.posters || []).filter((_, i) => i !== idx)
+                            setEditableTranslations(prev => ({
+                              ...prev,
+                              en: { ...prev.en, posters: updated },
+                              id: { ...prev.id, posters: updated }
+                            }))
+                          }}
+                          className="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-100 transition"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          Hapus
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* SECTION: AWARDS & WINNERS MANAGEMENT */}
           {activeItem.id === 'awards' && (
             <div className="space-y-6">
@@ -2961,7 +3131,7 @@ export default function AdminPage() {
           )}
 
           {/* SECTION 4: GENERIC FORM FOR ALL OTHER PAGES (Competition, Proceeding, Seminar, Greenyouth, MSME, Home, Nav/Footer) */}
-          {activeItem.sections && activeItem.id !== 'news' && activeItem.id !== 'awards' && (
+          {activeItem.sections && activeItem.id !== 'news' && activeItem.id !== 'awards' && activeItem.id !== 'posters' && (
             <div className="space-y-6">
               {activeItem.sections.map((secId) => {
                 const secPath = SECTION_PATH_MAP[secId]

@@ -11,6 +11,7 @@ const pageLinks = [
   { key: 'msme', to: '/msme' },
   { key: 'news', to: '/news' },
   { key: 'awards', to: '/awards' },
+  { key: 'posters', to: '/posters', label: 'Posters' },
 ]
 
 export default function Navbar({ theme, setTheme }) {
@@ -49,7 +50,7 @@ export default function Navbar({ theme, setTheme }) {
                   : theme === 'dark' ? 'text-slate-300 hover:text-white' : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              {t.nav[link.key]}
+              {t.nav[link.key] || link.label}
             </Link>
           ))}
 
@@ -119,7 +120,7 @@ export default function Navbar({ theme, setTheme }) {
                       : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                 }`}
               >
-                {t.nav[link.key]}
+                {t.nav[link.key] || link.label}
               </Link>
             ))}
             <a
